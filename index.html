@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QuantEdge · Research</title>
+<style>
+*{box-sizing:border-box}body{background:#090f19;color:#eff4ff;font:14px system-ui;margin:auto;max-width:1440px;padding:22px 4%;font-variant-numeric:tabular-nums}header,nav,.row,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}b{font-size:21px;letter-spacing:-.8px}i{font-style:normal;color:#52e4bc}small,label,th,p{color:#94a6bf;font-size:13px}nav{border-bottom:1px solid #253045;margin:24px 0;gap:5px}button,input,.upload{background:#1a2639;color:#e1eaff;border:1px solid #2b3950;border-radius:8px;padding:10px 14px;font:inherit}button,.upload{cursor:pointer}nav button{border:none;background:none;color:#9baac0;border-radius:0;border-bottom:2px solid transparent}button:hover,.on{background:#203149;color:#70ebce}.on{border-color:#55e2bd}input{width:78px;padding:8px;margin-left:6px}.primary{background:#64e5c5;color:#081a1a;font-weight:700}h1{font-size:30px;letter-spacing:-1px;margin:12px 0}h2{font-size:16px}article,section{background:#101927;border:1px solid #243147;padding:18px;border-radius:15px;min-width:0;overflow:auto}article b{display:block;margin-top:7px}.grid,.split{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}.split{grid-template-columns:2fr 1fr}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;padding:12px 9px;border-bottom:1px solid #212e40}th{font-weight:500}tr[data-s]{cursor:pointer}tr[data-s]:hover,.selected{background:#192c40}.neg,#err{color:#ff8896}.pos{color:#5ce5b9}.tag{font-size:12px;color:#ffc779;background:#31271e;padding:7px 12px;border-radius:20px}svg{width:100%;display:block;margin:15px 0}#tip{min-height:20px}.logo{display:inline-block;background:#57e4be;color:#092329;padding:3px 8px;border-radius:8px;margin-right:8px}form{margin:18px 0}p{line-height:1.6}@media(max-width:940px){.split{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}body{padding:14px}section{padding:12px}}
+</style>
+<header><b><span class="logo">↗</span>Quant<i>Edge</i></b><div class="row"><span id="badge" class="tag"></span><label class="upload">↑ Import CSV<input hidden type="file" id="file" accept=".csv"></label><button id="reset">Demo</button></div></header>
+<nav></nav><main></main><p id="err"></p>
+<script>
+const $=s=>document.querySelector(s), tabs=['Overview','Stocks','ETFs','Options','CFDs','Backtest','Journal']
+let tab=tabs[0], config={fast:10,slow:40,bps:5,csv:''}, data={},symbol='NVDA',journal=JSON.parse(localStorage.qeJournal||'[]'),seq=0
+const num=x=>x.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2}),pct=x=>'<span class="'+(x<0?'neg':'pos')+'">'+(x>0?'+':'')+num(x*100)+'%</span>',esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+async function run(c){
+ const id=++seq
+ try{
+ const res=await fetch('/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)})
+ const d=await res.json()
+ if(id!==seq)return
+ if(!res.ok)throw Error(d.error)
+ config=c;data=d;$('#err').textContent='';draw()
+ }catch(e){$('#err').textContent=e.message}
+}
+$('#file').onchange=async e=>{let f=e.target.files[0];if(f)run({...config,csv:await f.text()});e.target.value=''}
+$('#reset').onclick=()=>run({...config,csv:''})
+function chart(rows,lab){
+ const keys=lab?[4,5]:[1,2,3],colors=['#55e6bf','#82a5ff','#f7ba70']
+ let vals=rows.flatMap(r=>keys.map(k=>r[k])),lo=vals.reduce((a,b)=>Math.min(a,b)),hi=vals.reduce((a,b)=>Math.max(a,b)),y=v=>245-220*(v-lo)/(hi-lo||1)
+ let out='<svg viewBox="0 0 760 285">'
+ for(let j=0;j<5;j++)out+='<path stroke="#263446" d="M0 '+(25+j*55)+'h665"/><text x="674" y="'+(30+j*55)+'" fill="#99acc5">'+num(hi-j*(hi-lo)/4)+'</text>'
+ keys.forEach((k,j)=>out+='<polyline fill="none" stroke="'+colors[j]+'" stroke-width="'+(j?1.6:2.3)+'" points="'+rows.map((r,i)=>i*665/(rows.length-1)+','+y(r[k])).join(' ')+'"/>')
+ return out+'<text y="277" fill="#879ab4">'+rows[0][0]+'</text><text x="570" y="277" fill="#879ab4">'+rows.at(-1)[0]+'</text></svg><small id="tip">Move across the chart to inspect a session</small>'
+}
+function draw(){
+ $('nav').innerHTML=tabs.map(t=>'<button class="'+(tab===t?'on':'')+'">'+t+'</button>').join('')
+ $('nav').onclick=e=>{if(e.target.tagName==='BUTTON'){tab=e.target.textContent;draw()}}
+ $('#badge').textContent=config.csv?'Local CSV · Research only':'Synthetic demo · No live quotes'
+ const m=$('main'),lab=tab==='Backtest'
+ if(['Options','CFDs'].includes(tab)){m.innerHTML='<h1>'+tab+'</h1><section>Planned · '+(tab==='Options'?'Historical chains, Greeks and multi-leg payoff analysis':'Broker spreads, margin and overnight financing')+'</section>';return}
+ if(tab==='Journal'){
+ m.innerHTML='<h1>Signal journal</h1><p>Long signals only · Enter at next open, mark at fifth session close less both trading costs. Reimport the same series with additional dates to evaluate pending signals.</p><section><table><tr><th>Source</th><th>Symbol</th><th>Signal date</th><th>SMA</th><th>Cost / side</th><th>5-session return</th></tr>'+journal.map(j=>{
+ let r=data[j.s]?.points||[],idx=r.findIndex(x=>x[0]===j.day&&x[1]===j.close),c=j.bps/10000
+ let result=j.source!==(config.csv?'CSV':'Demo')||idx<0?'Load matching history':r[idx+5]?pct(r[idx+5][1]*(1-c)/(r[idx+1][6]*(1+c))-1):'Pending'
+ return '<tr><td>'+esc(j.source)+'</td><td>'+esc(j.s)+'</td><td>'+esc(j.day)+'</td><td>'+esc(j.fast)+' / '+esc(j.slow)+'</td><td>'+esc(j.bps)+' bps</td><td>'+result+'</td></tr>'}).join('')+'</table>'+(journal.length?'':'<p>Save a long signal from the overview to begin.</p>')+'</section>';return}
+ const list=Object.keys(data).filter(s=>!['Stocks','ETFs'].includes(tab)||data[s].kind===tab).sort((a,b)=>data[b].change-data[a].change)
+ if(!list.length){m.innerHTML='<p>No matching assets in this file.</p>';return}
+ if(!list.includes(symbol))symbol=list[0]
+ let d=data[symbol],r=d.points,end=r.at(-1),items=lab?[['Strategy',pct(end[4]/10000-1)],['Buy & hold¹',pct(end[5]/10000-1)],['Max drawdown',pct(d.drawdown)],['Entries',d.trades.length]]:[['Last close',num(end[1])],['Daily move',pct(d.change)],['Next open',d.signal],['20 sessions',r.length>20?pct(end[1]/r.at(-21)[1]-1):'—']]
+ m.innerHTML='<h1>'+(lab?'Backtest lab':'Market overview')+'</h1><form><strong>SMA crossover</strong>'+['fast','slow','bps'].map((k,i)=>'<label>'+['Fast','Slow','Cost / side (bps)'][i]+'<input required type="number" name="'+k+'" value="'+config[k]+'"></label>').join('')+'<button class="primary">Run scan</button></form><div class="grid">'+items.map(([k,v])=>'<article><small>'+k+'</small><b>'+v+'</b></article>').join('')+'</div><div class="split"><section><div class="row"><b>'+symbol+' · '+esc(d.sector)+'</b><small>'+end[0]+'</small></div><p>'+(lab?'<i>● Strategy</i>　🔵 Buy & hold':'<i>● Close</i>　🔵 SMA '+config.fast+'　🟠 SMA '+config.slow)+'</p>'+chart(r,lab)+'<p>Fast SMA '+num(end[2])+(end[2]>end[3]?' > ':' ≤ ')+num(end[3])+' slow SMA · '+d.signal+' at next open</p>'+(d.signal==='Long'?'<button id="save">＋ Save long signal</button>':'')+'</section><section><h2>Scanner · '+list.length+' assets</h2><table><tr><th>Symbol</th><th>Day</th><th>Signal</th></tr>'+list.map(s=>'<tr data-s="'+s+'" class="'+(symbol===s?'selected':'')+'"><td>'+s+'<br><small>'+esc(data[s].sector)+'</small></td><td>'+pct(data[s].change)+'</td><td>'+data[s].signal+'</td></tr>').join('')+'</table></section></div>'+(lab?'<section><h2>Trade log · '+symbol+'</h2><p>10,000 starting units · fractional shares · open trades marked at last close · ¹gross benchmark from first eligible open</p><table><tr><th>Entry</th><th>Open price</th><th>Exit</th><th>Exit price</th></tr>'+d.trades.map(t=>'<tr>'+t.map(x=>'<td>'+(x??'—')+'</td>').join('')+'</tr>').join('')+'</table></section>':'')+'<p>CSV columns · Date,Symbol,Type,Sector,Open,Close　|　Type = Stocks or ETFs　|　ISO dates · one row per session</p>'
+ $('form').onsubmit=e=>{e.preventDefault();run({...config,...Object.fromEntries(new FormData(e.target))})}
+ m.querySelectorAll('[data-s]').forEach(el=>el.onclick=()=>{symbol=el.dataset.s;draw()})
+ $('svg').onpointermove=e=>{let rect=e.currentTarget.getBoundingClientRect(),x=r[Math.min(r.length-1,Math.max(0,Math.round((e.clientX-rect.left)/rect.width*760/665*(r.length-1))))];$('#tip').textContent=x[0]+'  ·  '+(lab?'Strategy '+num(x[4])+'  /  Benchmark '+num(x[5]):'Close '+num(x[1])+'  /  Fast '+num(x[2])+'  /  Slow '+num(x[3]))}
+ if($('#save'))$('#save').onclick=()=>{let j={s:symbol,day:end[0],close:end[1],source:config.csv?'CSV':'Demo',fast:+config.fast,slow:+config.slow,bps:+config.bps};if(!journal.some(x=>JSON.stringify(x)===JSON.stringify(j)))journal.unshift(j);localStorage.qeJournal=JSON.stringify(journal);tab='Journal';draw()}
+}
+run(config)
+</script></html>
