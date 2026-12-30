@@ -97,7 +97,8 @@ Update this list with each milestone. Check items only after implementation and 
 - [x] Sector heatmap, strategy configuration and equity curves
 - [x] On-demand scans, opt-in weekday scheduler and deduplicated scan log
 - [x] GitHub Actions test and build workflow defined
-- [ ] Verify live US/UK feeds with provider credentials and check first CI run
+- [x] GitHub CI passed Python HTTP tests and frontend production build
+- [ ] Verify live US/UK feeds with provider credentials
 - [ ] Verify HTTP integration and desktop/mobile interactions in a running browser
 - [ ] Bring CSV import and journal into the new workspace
 
@@ -105,7 +106,7 @@ Update this list with each milestone. Check items only after implementation and 
 - [ ] Choose licensed US and UK history providers, check corporate actions and historical membership
 - [ ] Store versioned prices in Parquet with DuckDB and exchange calendars
 - [ ] Add exchange-aware data freshness checks
-- [ ] Add automated browser tests
+- [x] Add automated browser tests
 - [ ] Add PostgreSQL persistence, migrations and Docker
 
 ### 03 · Research and paper trading

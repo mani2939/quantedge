@@ -18,3 +18,11 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit && npm run build
         working-directory: web
+      - name: Desktop and mobile smoke checks
+        run: |
+          python -m uvicorn api:app --port 8766 &
+          cd web
+          npm install --no-save playwright-core@1.56.1
+          npm start &
+          curl --retry 12 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:3000/ -o /dev/null
+          node smoke.mjs
