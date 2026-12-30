@@ -1,10 +1,11 @@
 'use client'
+import {Builder,Screener,Journal} from './Research'
 import {useState,useEffect} from 'react'
 
 const fmt=x=>x==null?'—':x.toLocaleString('en-GB',{maximumFractionDigits:2,minimumFractionDigits:2})
 const pct=x=>(x>0?'+':'')+fmt(x*100)+'%'
 const tone=x=>x<0?'red':'green'
-const tabs=['Overview','Stocks','ETFs','Watchlist','Backtest','Scan log']
+const tabs=['Overview','Stocks','ETFs','Watchlist','Screener','Builder','Backtest','Journal','Paper','Scan log']
 
 function Plot({asset,lab}){
   const [period,setPeriod]=useState(65)
@@ -48,12 +49,12 @@ export default function Page(){
   const [data,D]=useState(null), [busy,B]=useState(false), [error,E]=useState('')
   const [query,Q]=useState(''), [region,R]=useState('All')
   const [config,C]=useState({fast:10,slow:40,bps:5})
-  async function load(next=source,c=config,action='',s=''){
+  async function load(next=source,c=config,action='',s='',params={}){
     B(true);E('')
     try{
       let warnings={}
       if(action){
-        const res=await fetch('/api/'+action+'?symbol='+encodeURIComponent(s),{method:'POST',headers:{'X-QuantEdge':'local'}})
+        const res=await fetch('/api/'+action+'?'+new URLSearchParams({symbol:s,...params}),{method:'POST',headers:{'X-QuantEdge':'local'}})
         warnings=await res.json()
         if(!res.ok)throw Error(warnings.detail||'Update failed')
       }
@@ -83,7 +84,10 @@ export default function Page(){
     {error&&<p role="alert">{error}</p>}
     <div className="flex"><h1>{tab==='Overview'?'Market overview':tab}</h1>
       <small>{source==='demo'?'SIMULATED PRICES & VOLUME':'CACHED DAILY BARS · CHECK DATES'}　 /　RESEARCH ONLY</small></div>
-    {tab==='Watchlist'?<section>
+    {tab==='Journal'||tab==='Paper'?<Journal data={data||{}} busy={busy} paper={tab==='Paper'} submit={(v,stake)=>load(source,config,'paper',v.symbol,{day:v.day,stake})}/>:
+    tab==='Screener'&&data?<Screener key={source} data={data} source={source} open={s=>{P(s);T('Overview')}}/>:
+    tab==='Builder'&&a?<Builder key={source+Object.keys(assets).join(',')} data={data} source={source} initial={selected}/>:
+    tab==='Watchlist'?<section>
       <h2>Discover instruments · {watch.length} starred</h2>
       <p>Star a symbol to include it in the next provider refresh. Removing it keeps its local history.</p>
       <input type="search" value={query} onChange={e=>Q(e.target.value)} placeholder="Symbol, sector or name"/>
@@ -101,6 +105,7 @@ export default function Page(){
         <div className="flex"><h2>{selected}　{catalog[selected].name} {star(selected)}</h2><b>{fmt(end[1])} {a.currency}　<span className={tone(a.change)}>{pct(a.change)}</span></b></div>
         <p>Through {a.day} · SMA {config.fast}/{config.slow} target at next open　<b>{a.signal}</b></p>
         <Plot asset={a} lab={lab}/>
+        {!lab&&<p>20-day support {fmt(a.setup.support)}　/　Resistance {fmt(a.setup.resistance)}　·　{a.setup.patterns.join(' · ')||'No pattern'}</p>}
       </section><section><h2>Daily movers</h2><p>Last available session per symbol</p>
         {list.map(s=><button className={'flex asset '+(selected===s?'active':'')} key={s} onClick={()=>P(s)}><b>{s}</b><small>{assets[s].day}</small><span className={tone(assets[s].change)}>{pct(assets[s].change)}</span></button>)}
       </section></div>

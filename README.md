@@ -1,4 +1,4 @@
-# QuantEdge · v0.2
+# QuantEdge · v0.3
 
 Daily research for stocks and ETFs. The Next.js workspace uses a FastAPI backend. The original standalone CSV lab remains available separately.
 
@@ -24,6 +24,20 @@ npm start
 ```
 
 Visit [the workspace](http://127.0.0.1:3000). For development use `npm run dev` in place of the build and start commands. Keep both services on loopback. There is no public authentication layer.
+
+### Connect Twelve Data without saving the key
+
+For provider access replace the uvicorn command above with `python start.py --uk`. In an interactive terminal the launcher asks for a hidden key unless TWELVE_DATA_API_KEY is already set. It checks NVDA and optionally HSBA, prints only a status summary, then starts the API. These checks use provider credits. They do not populate your watchlist. Refresh from the app for that. Use `python start.py --daily` in a separate terminal for weekday scans. No key goes into the browser, repo or SQLite. Never paste keys into issues or chat.
+
+### Research workspace
+
+- **Screener** ranks the latest available bars with a six-condition checklist and 20-session momentum tiebreaker. The default threshold is four. Results can be empty. Filter by sector, relative volume, RSI, MACD, weekly trend or price pattern. A flagged older series remains visible. Inspect each date before comparing instruments.
+- **Timeframes and levels** use daily candles and the last completed ISO week's close relative to the average of four completed weekly closes. Support and resistance are the prior 20 lows and highs. A close outside those bounds flags a breakdown or breakout. Body engulfing and doji tests are deterministic.
+- **Builder** combines conditions with AND. The last ten saved rule revisions live in the browser. Compare three presets and a custom rule over identical dates. This screen liquidates at the final close. The original Backtest tab marks open positions at that close instead.
+- **Walk-forward** uses trailing 126-session net performance to select one rule for each next 42-session block. No partial blocks. At least 208 bars required. The combined result carries holdings across blocks. Fold rows start in cash. Daily ratios use 252 sessions, zero reference rate, sample standard deviation for Sharpe, and downside RMS across all days for Sortino. Profit factor uses positive versus negative realised P&L. Tuning against these results reuses the evaluation set.
+- **Journal** freezes the first market snapshot per symbol and date during refresh. It shows up to 150 qualifying ideas. Signals are evaluated on the next available opening price and fifth closing price after the signal bar. They are historical simulations, including when downloaded late. Corrections to the signal close can leave a result pending.
+- **Paper** reserves USD 1–1,000 per qualifying USD symbol from USD 10,000 simulated cash. The first available open strictly after the UTC submission date and the fifth close determine P&L. Refresh regularly. A pending allocation locks watchlist removal. The account reports settled equity and unreserved cash, with no intraday marking or broker connection. Both journal and paper simulations use fractional units and five basis points per side.
+- **Training CSV** on Screener contains all eligible rows from the chosen source, independent of UI filters. Features use information through as_of and labels use the subsequent five bars. Split chronologically and exclude training rows whose label_end reaches the validation period. Missing sessions, survivor selection and revised historical prices can bias results. No ML model is trained or trading automatically.
 
 ### Try it
 
@@ -111,11 +125,20 @@ Update this list with each milestone. Check items only after implementation and 
 
 ### 03 · Research and paper trading
 
-- [ ] Versioned strategy builder and reproducible run history
+- [x] Multi-indicator screener and sector filters
+- [x] Daily and completed-week trend, channel support/resistance and five patterns
+- [x] Daily rule ranking and qualification threshold
+- [x] Visual strategy builder with local revisions and four-way comparison
+- [x] Sharpe, Sortino, profit factor and rolling walk-forward selection
+- [x] First-write snapshots, forward outcome ledger and USD paper account
+- [x] Feature and five-session label CSV export
+- [x] Interactive session-only key launcher with optional UK probe
+
+
+- [ ] Server-side strategy versions and reproducible run history
 - [ ] Multi-asset portfolio, GBP conversion, position sizing and exposure limits
-- [ ] Walk-forward validation, holdout tests and simulated fills
-- [ ] Immutable recommendation snapshots and independently scored outcomes
-- [ ] Paper portfolio and daily research alerts
+- [ ] Untouched holdout tests and liquidity-aware fills
+- [ ] Daily research notifications
 
 ### 04 · Machine learning
 

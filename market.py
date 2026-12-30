@@ -1,4 +1,6 @@
 """End-of-day research. All timestamps on bars are exchange-local dates."""
+import ledger
+from research import features
 import json
 import math
 import os
@@ -99,6 +101,8 @@ def decode(symbol, payload, today):
         rows.append([day.isoformat(),o,h,l,c,v])
     if len(rows)<41:
         raise ValueError('Insufficient completed sessions')
+    if not isinstance(meta.get('currency'),str):
+        raise ValueError('Missing quote currency')
     return dict(bars=sorted(rows), currency=meta['currency'])
 
 
@@ -121,7 +125,7 @@ def research(series, fast=10, slow=40, bps=5):
     bars = series['bars']
     result = simulate([[r[0],r[1],r[4]] for r in bars],fast,slow,bps)
     stats = indicators(bars)
-    return dict(**result, currency=series['currency'], bars=bars[-252:],
+    return dict(**result, setup=features(bars,stats)[-1], currency=series['currency'], bars=bars[-252:],
                 stats=stats[-252:], day=bars[-1][0])
 
 
@@ -142,6 +146,7 @@ def connect():
     CREATE TABLE IF NOT EXISTS scans(symbol TEXT, day TEXT, signal TEXT, rsi REAL,
         scanned TEXT, PRIMARY KEY(symbol,day));
     """)
+    db.executescript(ledger.SCHEMA)
     return db
 
 
@@ -160,6 +165,7 @@ def refresh(db, symbols):
                 old = db.execute('SELECT payload FROM history WHERE symbol=?',(symbol,)).fetchone()
                 if old and json.loads(old[0])['bars'][-1][0] > result['day']:
                     raise ValueError('Older data received. Cached series retained.')
+                ledger.record(db,symbol,series,result['setup'],stamp)
                 db.execute('INSERT OR REPLACE INTO history VALUES(?,?,?)',
                            (symbol,json.dumps(series),stamp))
                 db.execute('INSERT OR IGNORE INTO scans VALUES(?,?,?,?,?)',
@@ -173,7 +179,7 @@ def dashboard(db, source, fast, slow, bps):
     series = samples() if source=='demo' else {
         s:json.loads(p) for s,p in db.execute('SELECT symbol,payload FROM history JOIN watch USING(symbol)')}
     scans = db.execute('SELECT symbol,day,signal,rsi FROM scans JOIN watch USING(symbol) ORDER BY day DESC,symbol LIMIT 60')
-    return dict(catalog=CATALOG, watch=watch(db), scans=list(scans) if source!='demo' else [],
+    return dict(account=ledger.journal(db) if source=='market' else None, catalog=CATALOG, watch=watch(db), scans=list(scans) if source!='demo' else [],
                 assets={s:research(v,fast,slow,bps) for s,v in series.items()})
 
 
