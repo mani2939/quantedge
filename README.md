@@ -86,7 +86,7 @@ Update this list with each milestone. Check items only after implementation and 
 - [x] Configurable crossover backtest, costs, trade log, drawdown and gross benchmark
 - [x] Browser-local signal journal and five-session evaluation
 - [x] Five Python engine tests
-- [ ] Browser smoke test, mobile layout and journal reimport verification
+- [ ] Original CSV lab browser and journal reimport verification
 
 ### 02 · Market data and analytics
 
@@ -99,7 +99,7 @@ Update this list with each milestone. Check items only after implementation and 
 - [x] GitHub Actions test and build workflow defined
 - [x] GitHub CI passed Python HTTP tests and frontend production build
 - [ ] Verify live US/UK feeds with provider credentials
-- [ ] Verify HTTP integration and desktop/mobile interactions in a running browser
+- [x] Verify v0.2 HTTP integration, charts, ETF filtering, backtests and watchlist persistence in [desktop and mobile Chrome CI](https://github.com/mani2939/quantedge/actions/runs/52651303654)
 - [ ] Bring CSV import and journal into the new workspace
 
 
