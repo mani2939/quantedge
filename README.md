@@ -1,8 +1,51 @@
-# QuantEdge
+# QuantEdge · v0.2
 
-A local Python research prototype for daily stocks and ETFs. No account, API key or packages required. The default prices are synthetic, including when real ticker names appear.
+Daily research for stocks and ETFs. The Next.js workspace uses a FastAPI backend. The original standalone CSV lab remains available separately.
 
-## Start on macOS
+## Run the new workspace
+
+Use Python 3.12+ and Node.js 22+. From the repository root in Terminal 1, run
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest -v
+python -m uvicorn api:app --host 127.0.0.1 --port 8766
+```
+
+From the repository root in Terminal 2, run
+
+```sh
+cd web
+npm install
+npm run build
+npm start
+```
+
+Visit [the workspace](http://127.0.0.1:3000). For development use `npm run dev` in place of the build and start commands. Keep both services on loopback. There is no public authentication layer.
+
+### Try it
+
+1. Open Overview in Synthetic demo and move across the candles. Demo ranges and volume are fabricated.
+2. Open Watchlist and star a symbol from the curated US/UK list. Stars persist across restarts.
+3. For actual prices, set TWELVE_DATA_API_KEY in the Python process environment before starting uvicorn. In macOS zsh use the following to enter a key without saving it in command history.
+
+```sh
+read -rs 'TWELVE_DATA_API_KEY?Twelve Data key: '
+export TWELVE_DATA_API_KEY
+```
+
+4. Refresh watchlist to request up to 1,250 daily bars per symbol from [Twelve Data](https://twelvedata.com/docs). Each symbol uses provider quota. Check plan coverage, particularly LSE. The scanner omits today's exchange-local bar even after the close. Verify the displayed date and quote units before interpreting any result. Failures preserve prior snapshots. The app never substitutes demo bars for missing provider data.
+5. Select Backtest to change the two moving average lengths and execution costs. The chart shows the selected trailing window, while metrics cover the full eligible series. Scan log retains the first 10/40 signal for each symbol and date independently of backtest settings.
+
+### Daily scans
+
+In a shell with the key exported and virtual environment activated, run `python market.py` once or leave `python daily.py` running. The latter scans at 05:00 Europe/London on weekdays, or immediately on startup after that time. It requires an awake computer. Restarting it can consume additional quota. It does not catch up missed days or retry failed symbols until the next run. No scheduler is installed automatically.
+
+The local database defaults to ~/.quantedge/market.sqlite. Override QE_DB to use another path. Watchlist removal hides cached prices and scans without deleting them. No key is stored by the app. SMA signals are mechanical, with no ML forecasts or live trading. The scanner has no exchange holiday calendar or automatic stale-data filter. Sector tiles are simple means of visible daily returns, potentially across different dates.
+
+## Original CSV lab
 
 With Python 3.11 or newer installed, run the following in Terminal.
 
@@ -47,12 +90,23 @@ Update this list with each milestone. Check items only after implementation and 
 
 ### 02 · Market data and analytics
 
+- [x] FastAPI routes and Next.js research workspace, local production frontend build
+- [x] Searchable 17-symbol US/UK catalogue, watchlists and SQLite persistence
+- [x] Twelve Data daily adapter, validation and cached data fallback with fixture tests
+- [x] Daily candlesticks, volume, Bollinger bands, Wilder RSI and ATR, MACD
+- [x] Sector heatmap, strategy configuration and equity curves
+- [x] On-demand scans, opt-in weekday scheduler and deduplicated scan log
+- [x] GitHub Actions test and build workflow defined
+- [ ] Verify live US/UK feeds with provider credentials and check first CI run
+- [ ] Verify HTTP integration and desktop/mobile interactions in a running browser
+- [ ] Bring CSV import and journal into the new workspace
+
+
 - [ ] Choose licensed US and UK history providers, check corporate actions and historical membership
 - [ ] Store versioned prices in Parquet with DuckDB and exchange calendars
-- [ ] Add data freshness checks and scheduled daily scans
-- [ ] Add candlesticks, volume, RSI, MACD, ATR and sector comparisons
-- [ ] Migrate HTTP layer to FastAPI and dashboard to Next.js with browser tests
-- [ ] Add PostgreSQL persistence, migrations, CI and Docker
+- [ ] Add exchange-aware data freshness checks
+- [ ] Add automated browser tests
+- [ ] Add PostgreSQL persistence, migrations and Docker
 
 ### 03 · Research and paper trading
 
